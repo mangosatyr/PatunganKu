@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PatunganKu — Split Bill Akurat &amp; Adil</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+            <path d="M8 7h8" />
+            <path d="M8 11h8" />
+            <path d="M8 15h5" />
+          </svg>
+        </div>
+        <div>
+          <h1>PatunganKu</h1>
+          <p class="tagline">Hitung patungan akurat, adil &amp; siap copas ke grup chat</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="saveStatus" class="save-badge" aria-live="polite">
+          <span class="save-dot"></span>
+          Tersimpan otomatis
+        </span>
+        <button type="button" id="loadSampleBtn" class="btn btn-ghost btn-sm">
+          Muat Contoh
+        </button>
+        <button type="button" id="resetBillBtn" class="btn btn-danger-ghost btn-sm">
+          Reset Struk
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- KOLOM KIRI: INPUT STRUK -->
+    <div class="input-column">
+      <!-- 1. Info Struk & Peserta -->
+      <section class="card" aria-labelledby="section-participants">
+        <div class="card-header">
+          <div>
+            <span class="step-pill">Langkah 1</span>
+            <h2 id="section-participants">Info Struk &amp; Peserta Patungan</h2>
+          </div>
+          <span id="participantCountBadge" class="count-badge">2 orang</span>
+        </div>
+
+        <div class="form-row two-col">
+          <div class="field">
+            <label for="billTitle">Nama Acara / Restoran</label>
+            <input type="text" id="billTitle" placeholder="Contoh: Makan Siang RM Sederhana" maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="billDate">Tanggal</label>
+            <input type="date" id="billDate" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <form id="addParticipantForm" class="participant-add-form" novalidate>
+          <div class="field grow">
+            <label for="participantNameInput">Tambah Nama Teman <span class="hint-inline">(minimal 2 orang)</span></label>
+            <div class="input-with-btn">
+              <input type="text" id="participantNameInput" placeholder="Masukkan nama teman, misal: Rina" maxlength="32" autocomplete="off" />
+              <button type="submit" class="btn btn-primary">Tambah</button>
+            </div>
+            <p id="participantError" class="field-error" role="alert" hidden></p>
+          </div>
+        </form>
+
+        <div id="participantsList" class="participants-grid" aria-label="Daftar peserta patungan"></div>
+        <p class="helper-note">Minimal 2 peserta aktif. Klik ikon pensil untuk ubah nama, atau ikon silang untuk menghapus.</p>
+      </section>
+
+      <!-- 2. Daftar Menu / Barang -->
+      <section class="card" aria-labelledby="section-items">
+        <div class="card-header">
+          <div>
+            <span class="step-pill">Langkah 2</span>
+            <h2 id="section-items">Daftar Menu / Barang</h2>
+          </div>
+          <span id="itemCountBadge" class="count-badge">0 item</span>
+        </div>
+
+        <form id="itemForm" class="item-form" novalidate>
+          <input type="hidden" id="editingItemId" value="" />
+
+          <div class="form-row">
+            <div class="field">
+              <label for="itemName">Nama Menu / Barang</label>
+              <input type="text" id="itemName" placeholder="Contoh: Ayam Bakar Madu" maxlength="60" />
+            </div>
+          </div>
+
+          <div class="form-row three-col-item">
+            <div class="field">
+              <label for="itemPrice">Harga Satuan (Rp)</label>
+              <input type="number" id="itemPrice" placeholder="25000" min="0" step="100" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="itemQty">Jumlah</label>
+              <input type="number" id="itemQty" value="1" min="1" step="1" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label>Subtotal Item</label>
+              <div id="itemLiveSubtotal" class="readonly-box tabular">Rp 0</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-with-action">
+              <label>Dipesan Oleh <span class="hint-inline">(pilih 1 atau lebih)</span></label>
+              <div class="mini-actions">
+                <button type="button" id="selectAllAssigneesBtn" class="link-btn">Pilih Semua</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" id="clearAssigneesBtn" class="link-btn">Kosongkan</button>
+              </div>
+            </div>
+            <div id="assigneeCheckboxes" class="chip-select-group" role="group" aria-label="Pilih pemesan menu"></div>
+          </div>
+
+          <p id="itemFormError" class="field-error" role="alert" hidden></p>
+
+          <div class="form-actions">
+            <button type="submit" id="itemSubmitBtn" class="btn btn-primary">
+              + Tambah Menu
+            </button>
+            <button type="button" id="cancelEditBtn" class="btn btn-ghost" hidden>
+              Batal Edit
+            </button>
+          </div>
+        </form>
+
+        <div class="divider"></div>
+
+        <div id="itemsListContainer">
+          <div id="itemsEmptyState" class="empty-state">
+            <p>Belum ada menu ditambahkan.</p>
+            <span>Masukkan nama menu, harga satuan, jumlah, dan siapa saja yang memesan.</span>
+          </div>
+          <ul id="itemsList" class="items-list" aria-label="Daftar item pesanan"></ul>
+        </div>
+      </section>
+
+      <!-- 3. Pajak, Service, Ongkir & Diskon -->
+      <section class="card" aria-labelledby="section-charges">
+        <div class="card-header">
+          <div>
+            <span class="step-pill">Langkah 3</span>
+            <h2 id="section-charges">Pajak, Biaya Layanan &amp; Diskon</h2>
+          </div>
+        </div>
+
+        <div class="charges-grid">
+          <!-- Pajak -->
+          <div class="charge-box">
+            <div class="charge-top">
+              <label for="taxValue">Pajak (PB1 / PPN)</label>
+              <div class="unit-toggle" role="group" aria-label="Satuan pajak">
+                <button type="button" class="unit-btn active" data-target="tax" data-unit="percent">%</button>
+                <button type="button" class="unit-btn" data-target="tax" data-unit="nominal">Rp</button>
+              </div>
+            </div>
+            <input type="number" id="taxValue" min="0" step="any" placeholder="0" inputmode="decimal" />
+            <div class="charge-meta">
+              <span>Proporsional rasio belanja</span>
+              <strong id="taxComputedPreview" class="tabular">Rp 0</strong>
+            </div>
+          </div>
+
+          <!-- Service Charge -->
+          <div class="charge-box">
+            <div class="charge-top">
+              <label for="serviceValue">Service Charge</label>
+              <div class="unit-toggle" role="group" aria-label="Satuan service charge">
+                <button type="button" class="unit-btn active" data-target="service" data-unit="percent">%</button>
+                <button type="button" class="unit-btn" data-target="service" data-unit="nominal">Rp</button>
+              </div>
+            </div>
+            <input type="number" id="serviceValue" min="0" step="any" placeholder="0" inputmode="decimal" />
+            <div class="charge-meta">
+              <span>Proporsional rasio belanja</span>
+              <strong id="serviceComputedPreview" class="tabular">Rp 0</strong>
+            </div>
+          </div>
+
+          <!-- Diskon -->
+          <div class="charge-box">
+            <div class="charge-top">
+              <label for="discountValue">Diskon / Promo</label>
+              <div class="unit-toggle" role="group" aria-label="Satuan diskon">
+                <button type="button" class="unit-btn" data-target="discount" data-unit="percent">%</button>
+                <button type="button" class="unit-btn active" data-target="discount" data-unit="nominal">Rp</button>
+              </div>
+            </div>
+            <input type="number" id="discountValue" min="0" step="any" placeholder="0" inputmode="decimal" />
+            <div class="charge-meta">
+              <span>Proporsional rasio belanja</span>
+              <strong id="discountComputedPreview" class="tabular discount-text">-Rp 0</strong>
+            </div>
+          </div>
+
+          <!-- Ongkir & Biaya Aplikasi -->
+          <div class="charge-box charge-box-wide">
+            <div class="charge-top">
+              <label>Ongkir &amp; Biaya Aplikasi / Layanan</label>
+              <div class="split-mode-toggle" role="group" aria-label="Metode pembagian ongkir dan biaya aplikasi">
+                <button type="button" class="mode-btn active" data-fee-mode="equal">Bagi Rata</button>
+                <button type="button" class="mode-btn" data-fee-mode="proportional">Proporsional</button>
+              </div>
+            </div>
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="deliveryFee" class="sub-label">Ongkir (Rp)</label>
+                <input type="number" id="deliveryFee" min="0" step="100" placeholder="0" inputmode="numeric" />
+              </div>
+              <div class="field">
+                <label for="appFee" class="sub-label">Biaya Aplikasi / Layanan (Rp)</label>
+                <input type="number" id="appFee" min="0" step="100" placeholder="0" inputmode="numeric" />
+              </div>
+            </div>
+            <div class="charge-meta">
+              <span id="feeSplitDesc">Dibagi rata ke peserta yang memesan item</span>
+              <strong id="feeComputedPreview" class="tabular">Rp 0</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Info Pembayar / Rekening -->
+      <section class="card" aria-labelledby="section-payment">
+        <div class="card-header">
+          <div>
+            <span class="step-pill">Langkah 4</span>
+            <h2 id="section-payment">Info Rekening / E-Wallet Pembayar</h2>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div class="field">
+            <label for="payerName">Nama Penerima / Pembayar</label>
+            <input type="text" id="payerName" placeholder="Contoh: Budi Santoso" maxlength="50" />
+          </div>
+          <div class="field">
+            <label for="payerChannel">Bank / E-Wallet</label>
+            <input type="text" id="payerChannel" list="paymentChannels" placeholder="BCA, GoPay, DANA, dll" maxlength="30" />
+            <datalist id="paymentChannels">
+              <option value="BCA"></option>
+              <option value="Mandiri"></option>
+              <option value="BRI"></option>
+              <option value="BNI"></option>
+              <option value="BSI"></option>
+              <option value="SeaBank"></option>
+              <option value="Bank Jago"></option>
+              <option value="GoPay"></option>
+              <option value="OVO"></option>
+              <option value="DANA"></option>
+              <option value="ShopeePay"></option>
+              <option value="QRIS"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div class="field">
+            <label for="payerAccount">Nomor Rekening / No. HP</label>
+            <input type="text" id="payerAccount" placeholder="Contoh: 1234567890" maxlength="40" />
+          </div>
+          <div class="field">
+            <label for="payerNote">Catatan Pembayaran <span class="hint-inline">(opsional)</span></label>
+            <input type="text" id="payerNote" placeholder="Contoh: Kirim bukti TF ke grup ya" maxlength="80" />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- KOLOM KANAN: RINGKASAN & RINCIAN PER ORANG -->
+    <aside class="summary-column" aria-label="Rincian tagihan dan ringkasan grup chat">
+      <div class="sticky-panel">
+        <!-- Ringkasan Struk Total -->
+        <section class="card receipt-card">
+          <div class="receipt-header">
+            <div>
+              <span class="eyebrow">Total Struk Terhitung</span>
+              <div id="grandTotalDisplay" class="grand-total tabular">Rp 0</div>
+            </div>
+            <div class="receipt-meta-right">
+              <span id="receiptBillTitlePreview" class="receipt-title-chip">Struk Patungan</span>
+            </div>
+          </div>
+
+          <div id="unassignedWarning" class="alert-warning" hidden>
+            <strong>Perhatian:</strong> Ada <span id="unassignedCountText">0</span> menu yang belum memiliki pemesan sehingga belum masuk perhitungan per orang.
+          </div>
+
+          <div id="discountCapWarning" class="alert-warning" hidden>
+            Diskon melebihi total tagihan sehingga otomatis dibatasi agar total tidak minus.
+          </div>
+
+          <dl class="receipt-totals-list">
+            <div class="receipt-line">
+              <dt>Subtotal Menu</dt>
+              <dd id="summarySubtotal" class="tabular">Rp 0</dd>
+            </div>
+            <div class="receipt-line">
+              <dt>Pajak</dt>
+              <dd id="summaryTax" class="tabular">Rp 0</dd>
+            </div>
+            <div class="receipt-line">
+              <dt>Service Charge</dt>
+              <dd id="summaryService" class="tabular">Rp 0</dd>
+            </div>
+            <div class="receipt-line">
+              <dt>Ongkir &amp; Biaya Aplikasi <span id="summaryFeeModeTag" class="mini-tag">Bagi Rata</span></dt>
+              <dd id="summaryFees" class="tabular">Rp 0</dd>
+            </div>
+            <div class="receipt-line discount-row">
+              <dt>Diskon</dt>
+              <dd id="summaryDiscount" class="tabular discount-text">-Rp 0</dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Rincian Tagihan Per Orang -->
+        <section class="card">
+          <div class="card-header compact">
+            <h2>Rincian Tagihan Per Orang</h2>
+            <span id="reconciliationBadge" class="reconciled-badge" title="Total seluruh peserta sama persis dengan Grand Total struk">Klop 100%</span>
+          </div>
+
+          <div id="personBreakdowns" class="person-breakdowns"></div>
+
+          <div id="paymentCardPreview" class="payment-preview-box" hidden>
+            <div class="payment-preview-label">Tujuan Transfer</div>
+            <div id="paymentPreviewContent" class="payment-preview-content"></div>
+          </div>
+        </section>
+
+        <!-- Ringkasan Siap Copas ke Group Chat -->
+        <section class="card chat-export-card">
+          <div class="card-header compact">
+            <div>
+              <h2>Teks Ringkasan Group Chat</h2>
+              <p class="sub-desc">Format rapi untuk WhatsApp, Telegram, atau LINE</p>
+            </div>
+            <div class="unit-toggle" role="group" aria-label="Format ringkasan chat">
+              <button type="button" class="summary-format-btn active" data-format="detailed">Lengkap</button>
+              <button type="button" class="summary-format-btn" data-format="compact">Ringkas</button>
+            </div>
+          </div>
+
+          <textarea id="chatSummaryText" class="chat-preview-textarea" readonly rows="12" aria-label="Pratinjau teks ringkasan untuk disalin"></textarea>
+
+          <button type="button" id="copySummaryBtn" class="btn btn-primary btn-block btn-lg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyBtnLabel">Salin Ringkasan ke Clipboard</span>
+          </button>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="app-footer container">
+    <p>PatunganKu &middot; Data struk tersimpan otomatis di peramban (localStorage) Anda.</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
